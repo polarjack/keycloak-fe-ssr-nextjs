@@ -194,3 +194,25 @@ export default async function DataPage() {
 - `src/lib/cookies.ts` - Cookie management (set, get, delete tokens)
 - `src/middleware.ts` - Route protection and token validation
 - `src/app/api/auth/*` - OAuth2 flow handlers
+
+**Important Implementation Notes:**
+
+1. **JWT Verification (Keycloak-specific):**
+   - The `verifyToken()` function in `src/lib/auth.ts` does NOT validate the `aud` (audience) claim
+   - This is intentional for Keycloak compatibility, as Keycloak access tokens typically have `aud: "account"` instead of the client ID
+   - Security is maintained through:
+     - JWT signature verification using Keycloak's JWKS (public keys)
+     - Issuer verification (ensures token is from correct Keycloak realm)
+     - Expiration check (automatically handled by `jose` library)
+   - **Do not add audience validation** for access tokens - it will break authentication
+
+2. **Logout Flow:**
+   - Keycloak's logout endpoint requires the `id_token_hint` parameter
+   - The logout route (`src/app/api/auth/logout/route.ts`) retrieves the ID token from cookies before clearing them
+   - If no ID token is available, the logout skips the Keycloak logout redirect and only clears local cookies
+   - The `openid` scope in the login request ensures an ID token is returned
+
+3. **Token Scopes:**
+   - Login request must include `scope: 'openid profile email'`
+   - The `openid` scope is required to receive an ID token (needed for logout)
+   - Without `openid`, only access and refresh tokens are returned
