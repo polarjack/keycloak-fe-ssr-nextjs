@@ -52,6 +52,14 @@ export async function GET(request: NextRequest) {
 
     const tokens = await tokenResponse.json();
 
+    // Debug logging
+    console.log('✅ Token Exchange Success:');
+    console.log('  Has Access Token:', !!tokens.access_token);
+    console.log('  Has Refresh Token:', !!tokens.refresh_token);
+    console.log('  Has ID Token:', !!tokens.id_token);
+    console.log('  Access Token expires in:', tokens.expires_in, 'seconds');
+    console.log('  Refresh Token expires in:', tokens.refresh_expires_in, 'seconds');
+
     // Store tokens in HTTP-only cookies
     await setAuthTokens({
       access_token: tokens.access_token,
